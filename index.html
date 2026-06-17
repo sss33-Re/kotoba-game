@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="どうぶつことば">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FF6B6B'/><text y='72' font-size='65' text-anchor='middle' x='50'>🐾</text></svg>">
+<title>どうぶつとことば</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kosugi+Maru&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Kosugi Maru', sans-serif;
+    background: #FFF9F0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+  .bg-stars {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    animation: floatStar 6s ease-in-out infinite;
+    opacity: 0.35;
+  }
+  @keyframes floatStar {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(20deg); }
+  }
+  header {
+    position: relative; z-index: 1;
+    text-align: center; padding: 20px 20px 6px;
+  }
+  .title { font-size: 1.8rem; color: #FF6B6B; text-shadow: 3px 3px 0 #FFD93D; }
+  .subtitle { font-size: 0.9rem; color: #FF9A3C; margin-top: 3px; }
+  .score-bar {
+    position: relative; z-index: 1;
+    display: flex; gap: 5px; margin: 8px 0;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .star-score { font-size: 1.3rem; }
+  .star-score.earned { animation: popStar 0.4s ease; }
+  @keyframes popStar {
+    0% { transform: scale(1); } 50% { transform: scale(1.7); } 100% { transform: scale(1); }
+  }
+  .stage {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 480px;
+    padding: 0 16px 32px;
+  }
+  .question-card {
+    background: white; border-radius: 28px;
+    padding: 22px 20px 18px;
+    box-shadow: 0 8px 0 #FFD93D, 0 12px 20px rgba(0,0,0,0.08);
+    text-align: center; margin-bottom: 18px;
+  }
+  .word-display {
+    font-size: 2.8rem;
+    color: #FF6B6B;
+    letter-spacing: 0.1em;
+    font-weight: bold;
+    text-shadow: 2px 2px 0 #FFD93D;
+    min-height: 3.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .sound-btn {
+    background: linear-gradient(135deg, #FF6B6B, #FF9A3C);
+    border: none; border-radius: 50%;
+    width: 90px; height: 90px;
+    font-size: 2.8rem; cursor: pointer;
+    box-shadow: 0 6px 0 #CC4444, 0 10px 24px rgba(255,107,107,0.35);
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: inline-flex; align-items: center; justify-content: center;
+    animation: pulseBtn 2s ease-in-out infinite;
+  }
+  @keyframes pulseBtn {
+    0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); }
+  }
+  .sound-btn:active { transform: translateY(5px) scale(0.95); box-shadow: 0 1px 0 #CC4444; animation: none; }
+  .sound-btn.playing { animation: none; transform: scale(1.1); }
+  .prompt { font-size: 0.9rem; color: #BBB; margin-top: 10px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .choice-btn {
+    background: white; border: 3px solid transparent;
+    border-radius: 22px; padding: 14px 8px;
+    font-size: 3.6rem; cursor: pointer;
+    box-shadow: 0 5px 0 #E0E0E0, 0 7px 14px rgba(0,0,0,0.07);
+    transition: transform 0.1s, box-shadow 0.1s;
+    outline: none; line-height: 1;
+  }
+  .choice-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #E0E0E0; }
+  .choice-btn.correct {
+    background: #ADFFD4; border-color: #5DCCA0;
+    box-shadow: 0 5px 0 #5DCCA0;
+    animation: correctPop 0.4s ease;
+  }
+  @keyframes correctPop {
+    0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); }
+  }
+  .choice-btn.wrong {
+    background: #FFD6D6; border-color: #E8A0A0;
+    box-shadow: 0 5px 0 #E8A0A0;
+    animation: wrongShake 0.4s ease;
+  }
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .feedback {
+    text-align: center; font-size: 1.5rem;
+    min-height: 2rem; margin: 12px 0 4px;
+  }
+
+  /* Add to homescreen banner */
+  .a2hs-banner {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 3px solid #FFD93D;
+    padding: 14px 20px 20px;
+    z-index: 300;
+    text-align: center;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.12);
+    transform: translateY(100%);
+    transition: transform 0.4s ease;
+  }
+  .a2hs-banner.show { transform: translateY(0); }
+  .a2hs-banner p { font-size: 0.95rem; color: #555; margin-bottom: 10px; line-height: 1.6; }
+  .a2hs-banner strong { color: #FF6B6B; }
+  .a2hs-close {
+    position: absolute; top: 10px; right: 14px;
+    background: none; border: none; font-size: 1.4rem;
+    cursor: pointer; color: #AAA;
+  }
+  .a2hs-icon { font-size: 1.2rem; vertical-align: middle; }
+
+  /* Celebration */
+  .celebration {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.93);
+    opacity: 0; pointer-events: none; transition: opacity 0.4s;
+  }
+  .celebration.show { opacity: 1; pointer-events: auto; }
+  .celebration-emoji { font-size: 5rem; animation: wobble 1s ease-in-out infinite; }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); }
+  }
+  .celebration h2 { font-size: 2rem; color: #FF6B6B; margin: 16px 0 8px; }
+  .celebration p { font-size: 1.1rem; color: #888; }
+  .restart-btn {
+    margin-top: 24px;
+    background: linear-gradient(135deg, #FF6B6B, #FF9A3C);
+    color: white; border: none; border-radius: 50px;
+    padding: 16px 40px;
+    font-family: 'Kosugi Maru', sans-serif;
+    font-size: 1.2rem; cursor: pointer;
+    box-shadow: 0 5px 0 #CC4444;
+  }
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: confettiFall 2s ease-in forwards; z-index: 200;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-stars" id="bgStars"></div>
+
+<header>
+  <div class="title">🐾 どうぶつとことば</div>
+  <div class="subtitle">おとを きいて えらんでね！</div>
+</header>
+
+<div class="score-bar" id="scoreBar"></div>
+
+<div class="stage">
+  <div class="question-card">
+    <div class="word-display" id="wordDisplay">？？？</div>
+    <button class="sound-btn" id="soundBtn" onclick="speakAnimal()">🔊</button>
+    <div class="prompt">↑ タップして もういちど きける</div>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<div class="celebration" id="celebration">
+  <div class="celebration-emoji">🎊</div>
+  <h2>すごい！ぜんぶ できたよ！</h2>
+  <p>⭐ みんな おぼえたね！</p>
+  <button class="restart-btn" onclick="restartGame()">もういちど あそぶ</button>
+</div>
+
+<!-- ホーム画面追加バナー (iOS) -->
+<div class="a2hs-banner" id="a2hsBanner">
+  <button class="a2hs-close" onclick="closeBanner()">✕</button>
+  <p>
+    📱 ホーム画面に追加できるよ！<br>
+    Safariの <strong>共有ボタン <span class="a2hs-icon">⎋</span></strong> を タップして<br>
+    <strong>「ホーム画面に追加」</strong> を えらんでね！
+  </p>
+</div>
+
+<script>
+const ANIMALS = [
+  // どうぶつ
+  { emoji: '🐶', name: 'いぬ' },
+  { emoji: '🐱', name: 'ねこ' },
+  { emoji: '🐰', name: 'うさぎ' },
+  { emoji: '🐻', name: 'くま' },
+  { emoji: '🐼', name: 'ぱんだ' },
+  { emoji: '🐨', name: 'こあら' },
+  { emoji: '🐯', name: 'とら' },
+  { emoji: '🦁', name: 'らいおん' },
+  { emoji: '🐮', name: 'うし' },
+  { emoji: '🐷', name: 'ぶた' },
+  { emoji: '🐸', name: 'かえる' },
+  { emoji: '🐵', name: 'さる' },
+  { emoji: '🐔', name: 'にわとり' },
+  { emoji: '🐥', name: 'ひよこ' },
+  { emoji: '🐧', name: 'ぺんぎん' },
+  { emoji: '🐦', name: 'とり' },
+  { emoji: '🦆', name: 'あひる' },
+  { emoji: '🦉', name: 'ふくろう' },
+  { emoji: '🦋', name: 'ちょうちょ' },
+  { emoji: '🐛', name: 'けむし' },
+  { emoji: '🐝', name: 'みつばち' },
+  { emoji: '🐞', name: 'てんとうむし' },
+  { emoji: '🦗', name: 'こおろぎ' },
+  { emoji: '🦎', name: 'とかげ' },
+  { emoji: '🐢', name: 'かめ' },
+  { emoji: '🐍', name: 'へび' },
+  { emoji: '🦕', name: 'きょうりゅう' },
+  { emoji: '🐘', name: 'ぞう' },
+  { emoji: '🦒', name: 'きりん' },
+  { emoji: '🦓', name: 'しまうま' },
+  { emoji: '🦏', name: 'さい' },
+  { emoji: '🐪', name: 'らくだ' },
+  { emoji: '🦘', name: 'かんがるー' },
+  { emoji: '🐿️', name: 'りす' },
+  { emoji: '🦔', name: 'はりねずみ' },
+  // うみ
+  { emoji: '🐳', name: 'くじら' },
+  { emoji: '🐬', name: 'いるか' },
+  { emoji: '🦈', name: 'さめ' },
+  { emoji: '🐙', name: 'たこ' },
+  { emoji: '🦑', name: 'いか' },
+  { emoji: '🦀', name: 'かに' },
+  { emoji: '🦞', name: 'ろぶすたー' },
+  { emoji: '🐡', name: 'ふぐ' },
+  { emoji: '🐠', name: 'さかな' },
+  { emoji: '🐟', name: 'さかな' },
+  { emoji: '🦭', name: 'あざらし' },
+];
+
+// Deduplicate by emoji
+const UNIQUE_ANIMALS = [...new Map(ANIMALS.map(a => [a.emoji, a])).values()];
+
+let shuffled = [];
+let current = 0;
+let score = 0;
+let answered = false;
+const QUESTIONS_PER_GAME = 10;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function initGame() {
+  shuffled = shuffle(UNIQUE_ANIMALS).slice(0, QUESTIONS_PER_GAME);
+  current = 0; score = 0;
+  renderScoreBar();
+  renderQuestion();
+
+  const bg = document.getElementById('bgStars');
+  bg.innerHTML = '';
+  ['⭐','✨','🌟','💫'].forEach(s => {
+    for (let j = 0; j < 4; j++) {
+      const el = document.createElement('div');
+      el.className = 'star'; el.textContent = s;
+      el.style.left = Math.random() * 100 + '%';
+      el.style.top = Math.random() * 100 + '%';
+      el.style.animationDelay = (Math.random() * 4) + 's';
+      el.style.fontSize = (0.8 + Math.random() * 0.8) + 'rem';
+      bg.appendChild(el);
+    }
+  });
+}
+
+function renderScoreBar() {
+  const bar = document.getElementById('scoreBar');
+  bar.innerHTML = '';
+  shuffled.forEach((_, i) => {
+    const el = document.createElement('div');
+    el.className = 'star-score';
+    el.textContent = i < score ? '⭐' : '☆';
+    el.id = 'star-' + i;
+    bar.appendChild(el);
+  });
+}
+
+function renderQuestion() {
+  answered = false;
+  document.getElementById('feedback').textContent = '';
+
+  const animal = shuffled[current];
+  // Show word
+  document.getElementById('wordDisplay').textContent = animal.name;
+
+  // Choices: correct + 3 wrong
+  const wrong = shuffle(UNIQUE_ANIMALS.filter(a => a.emoji !== animal.emoji)).slice(0, 3);
+  const options = shuffle([animal, ...wrong]);
+
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = opt.emoji;
+    btn.onclick = () => checkAnswer(opt.emoji, animal.emoji, btn);
+    container.appendChild(btn);
+  });
+
+  setTimeout(speakAnimal, 400);
+}
+
+function speakAnimal() {
+  const animal = shuffled[current];
+  const btn = document.getElementById('soundBtn');
+  btn.classList.add('playing');
+
+  if ('speechSynthesis' in window) {
+    const utt = new SpeechSynthesisUtterance(animal.name);
+    utt.lang = 'ja-JP'; utt.rate = 0.75; utt.pitch = 1.3;
+    utt.onend = () => btn.classList.remove('playing');
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utt);
+  } else {
+    setTimeout(() => btn.classList.remove('playing'), 1000);
+  }
+}
+
+function checkAnswer(chosen, correct, btn) {
+  if (answered) return;
+  answered = true;
+
+  document.querySelectorAll('.choice-btn').forEach(b => b.style.pointerEvents = 'none');
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    document.getElementById('feedback').textContent = '🎉 せいかい！';
+    score++;
+    const starEl = document.getElementById('star-' + (score - 1));
+    if (starEl) { starEl.textContent = '⭐'; starEl.classList.add('earned'); }
+    launchConfetti();
+    setTimeout(nextQuestion, 1200);
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent === correct) b.classList.add('correct');
+    });
+    document.getElementById('feedback').textContent = '💦 もういちど！';
+    setTimeout(nextQuestion, 1500);
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= shuffled.length) {
+    document.getElementById('celebration').classList.add('show');
+    launchConfetti(60);
+    return;
+  }
+  renderQuestion();
+}
+
+function restartGame() {
+  document.getElementById('celebration').classList.remove('show');
+  initGame();
+}
+
+function launchConfetti(count = 18) {
+  const colors = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF9A3C','#C77DFF'];
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDuration = (1.2 + Math.random()) + 's';
+      el.style.animationDelay = (Math.random() * 0.4) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }, i * 35);
+  }
+}
+
+// ホーム画面バナー (iOS Safari のみ)
+function closeBanner() {
+  document.getElementById('a2hsBanner').classList.remove('show');
+  localStorage.setItem('a2hs_dismissed', '1');
+}
+
+window.addEventListener('load', () => {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  const dismissed = localStorage.getItem('a2hs_dismissed');
+  if (isIOS && !isStandalone && !dismissed) {
+    setTimeout(() => document.getElementById('a2hsBanner').classList.add('show'), 2000);
+  }
+});
+
+initGame();
+</script>
+</body>
+</html>
